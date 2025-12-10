@@ -9,26 +9,55 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { signIn } from "@/auth/client";
 import { useState } from "react";
 import { GoogleIcon } from "@/components/ui/icons";
 import Image from "next/image";
+import Link from "next/link";
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
-  const handleSignIn = async () => {
+  const handleGoogleSignIn = async () => {
     try {
-      setIsLoading(true);
+      setIsGoogleLoading(true);
+      setError("");
       await signIn.social({
         provider: "google",
         callbackURL: "/dashboard",
       });
     } catch (error) {
       console.error(error);
+      setError("אירעה שגיאה בהתחברות עם Google");
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  const handleEmailSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsLoading(true);
+      setError("");
+      const result = await signIn.email({
+        email,
+        password,
+        callbackURL: "/dashboard",
+      });
+      if (result.error) {
+        setError("אימייל או סיסמא שגויים");
+      }
+    } catch (error) {
+      console.error(error);
+      setError("אירעה שגיאה בהתחברות");
     } finally {
       setIsLoading(false);
     }
@@ -52,20 +81,71 @@ export function LoginForm({
             />
           </a>
           <CardTitle className="text-xl">Welcome to Lookout!</CardTitle>
-          <CardDescription>Login with your Google account</CardDescription>
+          <CardDescription>Login to your account</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-6">
+          <form onSubmit={handleEmailSignIn} className="grid gap-4">
+            {error && (
+              <div className="text-sm text-red-500 text-center">{error}</div>
+            )}
+            <div className="grid gap-2">
+              <label htmlFor="email" className="text-sm font-medium">
+                Email
+              </label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="name@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                disabled={isLoading || isGoogleLoading}
+              />
+            </div>
+            <div className="grid gap-2">
+              <label htmlFor="password" className="text-sm font-medium">
+                Password
+              </label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                disabled={isLoading || isGoogleLoading}
+              />
+            </div>
+            <Button type="submit" disabled={isLoading || isGoogleLoading}>
+              {isLoading ? "Logging in..." : "Login"}
+            </Button>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">
+                  Or continue with
+                </span>
+              </div>
+            </div>
             <Button
+              type="button"
               variant="outline"
               className="w-full"
-              disabled={isLoading}
-              onClick={handleSignIn}
+              disabled={isLoading || isGoogleLoading}
+              onClick={handleGoogleSignIn}
             >
               <GoogleIcon />
-              {isLoading ? "Authenticating" : "Login with Google"}
+              {isGoogleLoading ? "Authenticating..." : "Login with Google"}
             </Button>
-          </div>
+            <div className="text-center text-sm">
+              Don&apos;t have an account?{" "}
+              <Link href="/signup" className="underline underline-offset-4 hover:text-primary">
+                Sign up
+              </Link>
+            </div>
+          </form>
         </CardContent>
       </Card>
       <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
