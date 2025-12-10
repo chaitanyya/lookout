@@ -10,6 +10,9 @@ export type User = Omit<UserSchema, "image"> & {
 };
 
 export const auth = betterAuth({
+  emailAndPassword: {
+    enabled: true,
+  },
   user: {
     additionalFields: {
       stripeCustomerId: {
